@@ -19,7 +19,8 @@ Interactive slide-by-slide study viewers for **Human Computer Interaction (HCI)*
 ## Available Lectures
 - **Lecture 1** — Introduction to HCI & Usability (`lectures/lecture1.html` — 34 slides, 14 inline quick checks, 10-question conceptual end exam)
 - **Lecture 2** — Learnability, Interaction Styles, Models & Principles (`lectures/lecture2.html` — 58 slides, 20 inline quick checks, 12-question conceptual end exam)
-- Lectures 3–9 — Coming soon
+- **Lecture 3** — Efficiency, Fitts’s Law & KLM (`lectures/lecture3.html` — 47 slides, 16 inline quick checks, 12-question conceptual end exam)
+- Lectures 4–9 — Coming soon
 
 ## Run Locally
 Open `index.html` directly in your browser (works offline via `file://`), or run a local server if you prefer:

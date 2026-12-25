@@ -23,12 +23,14 @@ window.HCI_LECTURES = [
   },
   {
     num: 3,
-    title: 'Lecture 3',
-    slides: null,
+    title: 'Efficiency, Fitts’s Law & KLM',
+    slides: 47,
+    inlineQuizzes: 16,
+    endExamQs: 12,
     href: 'lectures/lecture3.html',
     storageKey: 'hci_lec3_study_v1',
-    ready: false,
-    desc: 'Not generated yet.'
+    ready: true,
+    desc: 'Working memory & chunking, Fitts’s & Steering Laws, shortcuts, fragile defaults, aggregation, anticipation & KLM.'
   },
   {
     num: 4,
