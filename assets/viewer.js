@@ -58,7 +58,6 @@
         <div class="flex items-center gap-1.5 shrink-0">
           <div class="hidden md:inline-flex items-center p-0.5 rounded-lg bg-[var(--secondary)] border border-[var(--border)] text-xs">
             <button id="f-all" onclick="setFilter('all')" class="px-2.5 py-1 rounded-md font-semibold cursor-pointer transition-colors"></button>
-            <button id="f-exam" onclick="setFilter('exam')" class="px-2.5 py-1 rounded-md font-medium cursor-pointer transition-colors"></button>
             <button id="f-quiz" onclick="setFilter('quiz')" class="px-2.5 py-1 rounded-md font-medium cursor-pointer transition-colors"></button>
             <button id="f-endexam" onclick="openEndExam()" class="px-2.5 py-1 rounded-md font-medium cursor-pointer transition-colors"></button>
           </div>
@@ -78,7 +77,6 @@
       <!-- Mobile Filter Strip -->
       <div class="md:hidden px-3 pb-2 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap">
         <button id="fm-all" onclick="setFilter('all')" class="px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer border"></button>
-        <button id="fm-exam" onclick="setFilter('exam')" class="px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer border"></button>
         <button id="fm-quiz" onclick="setFilter('quiz')" class="px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer border"></button>
         <button id="fm-endexam" onclick="openEndExam()" class="px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer border"></button>
         <span id="studied-count-mobile" class="ml-auto text-xs text-[var(--muted-foreground)] font-mono">✓ 0/${SLIDES.length}</span>
@@ -92,7 +90,7 @@
         <section class="lg:col-span-7 space-y-3 min-w-0">
           <div class="rounded-xl overflow-hidden bg-[var(--card)] border border-[var(--border)] shadow-sm">
             <div id="slide-stage" class="relative w-full aspect-video bg-[var(--secondary)] select-none overflow-hidden">
-              <img id="slide-img" src="" alt="Slide" onclick="openZoom()" class="w-full h-full object-contain block cursor-zoom-in" />
+              <img id="slide-img" src="" alt="Slide" onclick="handleSlideTap()" class="w-full h-full object-contain block cursor-zoom-in will-change-transform" />
               <button onclick="openZoom()" title="Zoom slide"
                 style="background: color-mix(in srgb, var(--card) 92%, transparent);"
                 class="absolute bottom-2.5 right-2.5 z-10 px-2.5 py-1 rounded-lg border border-[var(--border)] text-xs font-semibold text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer shadow-md backdrop-blur">
@@ -100,6 +98,8 @@
               </button>
             </div>
           </div>
+
+          <p class="lg:hidden text-center text-xs text-[var(--muted-foreground)]">Swipe slide left or right to navigate</p>
 
           <!-- Navigation Bar -->
           <div class="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
@@ -335,7 +335,6 @@
   initEndExamSet(0, false);
 
   function getFilteredSlides() {
-    if (state.filter === 'exam') return SLIDES.filter(s => s.examTip && s.examTip.trim().length > 0);
     if (state.filter === 'quiz') return SLIDES.filter(s => s.quiz !== null);
     return SLIDES;
   }
@@ -362,21 +361,35 @@
     renderAll();
   };
 
+  let lastNavDir = 0;
+  let justSwiped = false;
+
+  window.handleSlideTap = function () {
+    if (justSwiped) return;
+    openZoom();
+  };
+
   window.navigate = function (delta) {
     const list = getFilteredSlides();
     const idx = list.findIndex(s => s.slide === state.currentSlide);
     if (delta > 0 && idx === list.length - 1 && state.filter === 'all') {
       state.studied[state.currentSlide] = true;
       saveState();
+      closeZoom();
       openEndExam();
       return;
     }
     const nextIdx = idx + delta;
     if (nextIdx >= 0 && nextIdx < list.length) {
       if (delta > 0) state.studied[state.currentSlide] = true;
+      lastNavDir = delta;
       state.currentSlide = list[nextIdx].slide;
       saveState();
       renderAll();
+      const zoomOverlay = document.getElementById('zoom-overlay');
+      if (zoomOverlay && !zoomOverlay.classList.contains('hidden')) {
+        document.getElementById('zoom-img').src = SLIDE_IMAGES[state.currentSlide - 1] || '';
+      }
     }
   };
 
@@ -440,16 +453,14 @@
   }
 
   function updateFilterButtons() {
-    const examCount = SLIDES.filter(s => s.examTip).length;
     const quizCount = SLIDES.filter(s => s.quiz).length;
     const endCount = END_EXAM_SETS[0].questions.length;
     const labels = {
       all: `All (${SLIDES.length})`,
-      exam: `★ Exam Tips (${examCount})`,
       quiz: `? Quizzes (${quizCount})`,
       endexam: `End Exam (${endCount})`
     };
-    ['all', 'exam', 'quiz', 'endexam'].forEach(key => {
+    ['all', 'quiz', 'endexam'].forEach(key => {
       const active = (key === 'endexam' && state.view === 'endexam') || (state.view === 'slides' && state.filter === key);
       const dBtn = document.getElementById('f-' + key);
       const mBtn = document.getElementById('fm-' + key);
@@ -473,11 +484,13 @@
     const img = document.getElementById('slide-img');
     const src = SLIDE_IMAGES[slide.slide - 1] || '';
     if (img.getAttribute('src') !== src) {
-      img.classList.remove('slide-img-fade');
+      img.classList.remove('slide-img-fade', 'slide-in-next', 'slide-in-prev');
       void img.offsetWidth;
       img.src = src;
       img.alt = `Slide ${slide.slide}: ${slide.title}`;
-      img.classList.add('slide-img-fade');
+      const anim = lastNavDir > 0 ? 'slide-in-next' : (lastNavDir < 0 ? 'slide-in-prev' : 'slide-img-fade');
+      img.classList.add(anim);
+      lastNavDir = 0;
     }
   }
 
@@ -792,7 +805,7 @@
           class="w-full text-left p-3 rounded-xl border border-[var(--primary)] bg-[var(--card)] hover:opacity-90 cursor-pointer flex items-center justify-between gap-2">
           <div>
             <div class="text-xs font-bold text-[var(--primary)]">★ End-of-Lecture Exam</div>
-            <div class="text-xs text-[var(--muted-foreground)]">${END_EXAM_SETS[0].questions.length} conceptual questions (Full or by Part)</div>
+            <div class="text-xs text-[var(--muted-foreground)]">${END_EXAM_SETS[0].questions.length} conceptual questions</div>
           </div>
           <span class="text-xs font-bold text-[var(--primary)]">Open →</span>
         </button>
@@ -839,6 +852,68 @@
     if (e.key === 'ArrowLeft') { e.preventDefault(); navigate(-1); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); navigate(1); }
   });
+
+  // Smooth touch swipe for mobile phones (on both slide stage and zoom modal)
+  function attachSwipe(containerId, targetImgId) {
+    const el = document.getElementById(containerId);
+    const img = document.getElementById(targetImgId);
+    if (!el || !img) return;
+    let startX = 0, startY = 0, dx = 0, dragging = false, lockedAxis = null;
+
+    el.addEventListener('touchstart', (e) => {
+      if (state.view !== 'slides' || e.touches.length !== 1) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      dx = 0;
+      dragging = false;
+      lockedAxis = null;
+      img.style.transition = 'none';
+    }, { passive: true });
+
+    el.addEventListener('touchmove', (e) => {
+      if (state.view !== 'slides' || e.touches.length !== 1) return;
+      const curX = e.touches[0].clientX;
+      const curY = e.touches[0].clientY;
+      dx = curX - startX;
+      const dy = curY - startY;
+      if (!lockedAxis && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
+        lockedAxis = Math.abs(dx) > Math.abs(dy) * 1.15 ? 'x' : 'y';
+      }
+      if (lockedAxis === 'x') {
+        dragging = true;
+        e.preventDefault();
+        const damped = Math.max(-140, Math.min(140, dx * 0.48));
+        img.style.transform = `translateX(${damped}px)`;
+      }
+    }, { passive: false });
+
+    const finishSwipe = () => {
+      if (!dragging) {
+        img.style.transition = '';
+        img.style.transform = '';
+        return;
+      }
+      const moved = dx;
+      dragging = false;
+      dx = 0;
+      justSwiped = true;
+      setTimeout(() => { justSwiped = false; }, 250);
+      img.style.transition = 'transform 0.16s ease-out';
+      img.style.transform = 'translateX(0)';
+      setTimeout(() => { img.style.transition = ''; }, 170);
+
+      if (Math.abs(moved) >= 48) {
+        if (moved < 0) navigate(1);
+        else navigate(-1);
+      }
+    };
+
+    el.addEventListener('touchend', finishSwipe, { passive: true });
+    el.addEventListener('touchcancel', finishSwipe, { passive: true });
+  }
+
+  attachSwipe('slide-stage', 'slide-img');
+  attachSwipe('zoom-overlay', 'zoom-img');
 
   renderAll();
 })();
