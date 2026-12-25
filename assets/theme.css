@@ -82,6 +82,21 @@
   touch-action: pan-y;
 }
 
+.notes-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.notes-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.notes-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.notes-scroll::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+}
+
 .ar-gloss {
   font-weight: 400;
   font-size: 0.9em;

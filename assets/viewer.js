@@ -1,5 +1,4 @@
 (function () {
-  // Apply saved theme immediately
   try {
     const savedTheme = localStorage.getItem('hci_viewer_theme');
     if (savedTheme === 'dark' || savedTheme === 'light') {
@@ -25,17 +24,17 @@
 
   document.title = `HCI Lecture ${LEC_NUM} — ${DATA.title}`;
 
-  // Mount layout shell
   document.getElementById('app').innerHTML = `
-    <!-- Progress Bar -->
+    <div id="page-shell" class="min-h-screen flex flex-col">
+    <!-- Top Progress Bar -->
     <div class="fixed top-0 inset-x-0 h-1 z-50 bg-[var(--secondary)]">
       <div id="top-progress" class="h-full bg-[var(--primary)] transition-all duration-300" style="width: 3%;"></div>
     </div>
 
-    <!-- Sticky Header -->
-    <header class="sticky top-0 z-40 bg-[var(--background)] border-b border-[var(--border)]">
-      <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
+    <!-- Slim Sticky Header -->
+    <header class="shrink-0 sticky top-0 z-40 bg-[var(--background)] border-b border-[var(--border)]">
+      <div class="w-full max-w-[1720px] mx-auto px-3 sm:px-5 py-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
           <a href="../index.html" title="All Lectures"
             class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-semibold hover:border-[var(--primary)] transition-colors no-underline text-inherit">
             <span>←</span>
@@ -46,19 +45,19 @@
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
             <span class="hidden sm:inline">Index</span>
           </button>
-          <div class="min-w-0">
+          <div class="min-w-0 pl-0.5">
             <div class="flex items-center gap-2">
               <h1 class="text-sm sm:text-base font-bold truncate">HCI — Lecture ${LEC_NUM}</h1>
               <span id="header-counter" class="shrink-0 text-xs font-mono px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)]">1 / ${SLIDES.length}</span>
             </div>
-            <p id="header-section" class="text-xs text-[var(--muted-foreground)] truncate hidden sm:block"></p>
+            <p id="header-section" class="text-xs text-[var(--muted-foreground)] truncate hidden md:block"></p>
           </div>
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
           <div class="hidden md:inline-flex items-center p-0.5 rounded-lg bg-[var(--secondary)] border border-[var(--border)] text-xs">
-            <button id="f-all" onclick="setFilter('all')" class="px-2.5 py-1 rounded-md font-semibold cursor-pointer transition-colors"></button>
-            <button id="f-quiz" onclick="setFilter('quiz')" class="px-2.5 py-1 rounded-md font-medium cursor-pointer transition-colors"></button>
+            <button id="f-all" onclick="setModeSlides()" class="px-2.5 py-1 rounded-md font-semibold cursor-pointer transition-colors"></button>
+            <button id="f-quiz" onclick="openQuizModalFromHeader()" class="px-2.5 py-1 rounded-md font-medium cursor-pointer transition-colors"></button>
             <button id="f-endexam" onclick="openEndExam()" class="px-2.5 py-1 rounded-md font-medium cursor-pointer transition-colors"></button>
           </div>
 
@@ -74,113 +73,131 @@
         </div>
       </div>
 
-      <!-- Mobile Filter Strip -->
+      <!-- Mobile Compact Nav Strip -->
       <div class="md:hidden px-3 pb-2 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap">
-        <button id="fm-all" onclick="setFilter('all')" class="px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer border"></button>
-        <button id="fm-quiz" onclick="setFilter('quiz')" class="px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer border"></button>
+        <button id="fm-all" onclick="setModeSlides()" class="px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer border"></button>
+        <button id="fm-quiz" onclick="openQuizModalFromHeader()" class="px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer border"></button>
         <button id="fm-endexam" onclick="openEndExam()" class="px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer border"></button>
         <span id="studied-count-mobile" class="ml-auto text-xs text-[var(--muted-foreground)] font-mono">✓ 0/${SLIDES.length}</span>
       </div>
     </header>
 
-    <!-- Main Workspace -->
-    <main class="max-w-7xl mx-auto px-3 sm:px-5 py-4 pb-12">
-      <!-- SLIDES VIEW -->
-      <div id="slides-view" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <section class="lg:col-span-7 space-y-3 min-w-0">
-          <div class="rounded-xl overflow-hidden bg-[var(--card)] border border-[var(--border)] shadow-sm">
-            <div id="slide-stage" class="relative w-full aspect-video bg-[var(--secondary)] select-none overflow-hidden">
-              <img id="slide-img" src="" alt="Slide" onclick="handleSlideTap()" class="w-full h-full object-contain block cursor-zoom-in will-change-transform" />
-              <button onclick="openZoom()" title="Zoom slide"
+    <!-- Main Workspace (Viewport-locked studio split on desktop — zero page scroll!) -->
+    <main id="main-wrap" class="w-full max-w-[1720px] mx-auto px-2.5 sm:px-4 py-3 flex-1 min-h-0 flex flex-col">
+      <!-- SLIDES VIEW: Large ~67% Slide Left + Explanation Right (Zero Page Scroll) -->
+      <div id="slides-view" class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 lg:flex-1 lg:min-h-0">
+
+        <!-- HERO SLIDE COLUMN (8 of 12 cols = 67%, fills exact viewport height) -->
+        <section class="lg:col-span-8 flex flex-col gap-2 min-w-0 lg:min-h-0">
+          <div class="rounded-2xl overflow-hidden bg-[var(--card)] border border-[var(--border)] shadow-sm flex flex-col lg:flex-1 lg:min-h-0">
+            <div id="slide-stage" class="group relative w-full aspect-video lg:aspect-auto lg:flex-1 lg:min-h-0 bg-[var(--secondary)] select-none overflow-hidden flex items-center justify-center">
+              <img id="slide-img" src="" alt="Slide" onclick="handleSlideTap()"
+                class="w-full h-full object-contain block cursor-zoom-in will-change-transform" />
+
+              <!-- Desktop Edge Arrows -->
+              <button id="edge-prev" onclick="event.stopPropagation(); navigate(-1)" aria-label="Previous slide"
+                style="background: color-mix(in srgb, var(--card) 85%, transparent);"
+                class="hidden sm:flex items-center justify-center absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full border border-[var(--border)] text-lg font-bold text-[var(--foreground)] opacity-0 group-hover:opacity-100 hover:border-[var(--primary)] disabled:opacity-0 cursor-pointer shadow-md transition-opacity backdrop-blur">
+                ‹
+              </button>
+              <button id="edge-next" onclick="event.stopPropagation(); navigate(1)" aria-label="Next slide"
+                style="background: color-mix(in srgb, var(--card) 85%, transparent);"
+                class="hidden sm:flex items-center justify-center absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full border border-[var(--border)] text-lg font-bold text-[var(--foreground)] opacity-0 group-hover:opacity-100 hover:border-[var(--primary)] disabled:opacity-0 cursor-pointer shadow-md transition-opacity backdrop-blur">
+                ›
+              </button>
+
+              <!-- Zoom pill -->
+              <button onclick="event.stopPropagation(); openZoom()" title="Zoom slide"
                 style="background: color-mix(in srgb, var(--card) 92%, transparent);"
                 class="absolute bottom-2.5 right-2.5 z-10 px-2.5 py-1 rounded-lg border border-[var(--border)] text-xs font-semibold text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer shadow-md backdrop-blur">
                 Zoom ⤢
               </button>
             </div>
-          </div>
 
-          <p class="lg:hidden text-center text-xs text-[var(--muted-foreground)]">Swipe slide left or right to navigate</p>
+            <!-- Unified Compact Control Dock attached to slide -->
+            <div class="shrink-0 px-3 py-2 border-t border-[var(--border)] bg-[var(--card)] flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <button id="btn-prev" onclick="navigate(-1)"
+                  class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-semibold hover:opacity-85 disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed transition-opacity">
+                  <span>←</span><span>Prev</span>
+                </button>
+                <button id="btn-next" onclick="navigate(1)"
+                  class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed transition-opacity">
+                  <span id="btn-next-label">Next</span><span>→</span>
+                </button>
+              </div>
 
-          <!-- Navigation Bar -->
-          <div class="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
-            <button id="btn-prev" onclick="navigate(-1)"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-semibold hover:opacity-85 disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed transition-opacity">
-              <span>←</span><span>Prev</span>
-            </button>
+              <div class="flex-1 min-w-[130px] max-w-sm">
+                <select id="slide-select" onchange="jumpToSlide(Number(this.value))" aria-label="Jump to slide"
+                  class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)] cursor-pointer">
+                </select>
+              </div>
 
-            <div class="flex items-center gap-2 min-w-0">
-              <select id="slide-select" onchange="jumpToSlide(Number(this.value))" aria-label="Jump to slide"
-                class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)] max-w-[190px] sm:max-w-[300px] cursor-pointer">
-              </select>
+              <div class="flex items-center gap-1.5">
+                <button id="btn-slide-quiz" onclick="openCurrentSlideQuiz()"
+                  class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors">
+                </button>
+                <button id="btn-mark-studied" onclick="toggleStudied()"
+                  class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors">
+                </button>
+              </div>
             </div>
-
-            <button id="btn-next" onclick="navigate(1)"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed transition-opacity">
-              <span id="btn-next-label">Next</span><span>→</span>
-            </button>
           </div>
 
-          <div class="hidden lg:flex items-center justify-between px-1 text-xs text-[var(--muted-foreground)]">
-            <span>Shortcuts: <kbd class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono">←</kbd> Prev · <kbd class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono">→</kbd> Next (auto-marks done)</span>
+          <!-- Subtle Footer Bar -->
+          <div class="shrink-0 flex items-center justify-between px-1 text-xs text-[var(--muted-foreground)]">
+            <span class="lg:hidden">Swipe slide left or right to navigate</span>
+            <span class="hidden lg:inline">Shortcuts: <kbd class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono">←</kbd> Prev · <kbd class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono">→</kbd> Next · <kbd class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono">Q</kbd> Quick Check</span>
             <span id="quiz-score-summary" class="font-medium"></span>
           </div>
         </section>
 
-        <!-- STUDY COMPANION PANEL -->
-        <aside class="lg:col-span-5 space-y-3 min-w-0">
-          <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-3">
-            <div class="flex items-start justify-between gap-2">
-              <div class="space-y-1 min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span id="panel-section" class="inline-block text-xs px-2.5 py-0.5 rounded-full font-medium"
-                    style="background: color-mix(in srgb, var(--primary) 15%, transparent); color: var(--primary);"></span>
-                  <span id="panel-slide-num" class="text-xs font-mono text-[var(--muted-foreground)]"></span>
-                </div>
-                <h2 id="panel-title" class="text-base sm:text-lg font-bold leading-snug"></h2>
+        <!-- RIGHT SIDE EXPLANATION COLUMN (4 of 12 cols = 33%, self-contained height) -->
+        <aside class="notes-scroll lg:col-span-4 space-y-2.5 min-w-0 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
+          <div class="p-3.5 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-2.5">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span id="panel-section" class="inline-block text-xs px-2.5 py-0.5 rounded-full font-medium"
+                  style="background: color-mix(in srgb, var(--primary) 15%, transparent); color: var(--primary);"></span>
+                <span id="panel-slide-num" class="text-xs font-mono text-[var(--muted-foreground)]"></span>
               </div>
-              <button id="btn-mark-studied" onclick="toggleStudied()"
-                class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors">
-              </button>
+              <h2 id="panel-title" class="text-base sm:text-lg font-bold leading-snug"></h2>
             </div>
 
-            <div id="panel-summary" class="p-3 rounded-lg bg-[var(--secondary)] border-l-4 border-[var(--primary)] text-sm leading-relaxed"></div>
+            <div id="panel-summary" class="p-2.5 rounded-xl bg-[var(--secondary)] border-l-4 border-[var(--primary)] text-xs sm:text-sm leading-relaxed"></div>
 
-            <div class="space-y-2">
-              <h3 class="text-xs font-bold uppercase tracking-wide text-[var(--muted-foreground)]">Key Breakdown</h3>
-              <ul id="panel-points" class="space-y-2 text-sm leading-relaxed"></ul>
+            <div class="space-y-1.5">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Key Breakdown</h3>
+              <ul id="panel-points" class="space-y-2 text-xs sm:text-sm leading-relaxed"></ul>
             </div>
           </div>
 
-          <div id="exam-card" class="hidden p-3.5 rounded-xl border space-y-1"
+          <div id="exam-card" class="hidden p-3.5 rounded-2xl border space-y-1"
             style="background: color-mix(in srgb, var(--warning) 10%, var(--card)); border-color: color-mix(in srgb, var(--warning) 45%, var(--border));">
             <div class="flex items-center gap-1.5 text-xs font-bold" style="color: var(--warning);">
               <span>★</span><span>Exam Focus</span>
             </div>
-            <p id="exam-text" class="text-xs sm:text-sm leading-relaxed text-[var(--foreground)]"></p>
+            <p id="exam-text" class="text-xs leading-relaxed text-[var(--foreground)]"></p>
           </div>
 
-          <div id="vocab-card" class="hidden p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2">
-            <h3 class="text-xs font-bold uppercase tracking-wide text-[var(--muted-foreground)]">New Words</h3>
-            <div id="vocab-list" class="flex flex-wrap gap-2"></div>
-          </div>
-
-          <div id="quiz-card" class="hidden p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-bold" style="color: var(--primary);">? Quick Check</span>
-              <span id="quiz-status-badge" class="text-xs text-[var(--muted-foreground)]"></span>
+          <div id="quiz-callout-card" class="hidden p-3.5 rounded-2xl bg-[var(--card)] border border-[var(--border)] flex items-center justify-between gap-2.5">
+            <div class="min-w-0">
+              <div class="text-xs font-bold" style="color: var(--primary);">? Quick Check</div>
+              <div id="quiz-callout-status" class="text-xs text-[var(--muted-foreground)]"></div>
             </div>
-            <p id="quiz-q" class="text-sm font-semibold leading-relaxed"></p>
-            <div id="quiz-options" class="space-y-2"></div>
-            <div id="quiz-feedback" class="hidden p-2.5 rounded-lg text-xs leading-relaxed"></div>
+            <button onclick="openCurrentSlideQuiz()"
+              class="shrink-0 py-1.5 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold hover:opacity-90 cursor-pointer transition-opacity">
+              Open Quiz →
+            </button>
           </div>
 
-          <div id="end-exam-cta" class="hidden p-4 rounded-xl border space-y-2.5"
+          <div id="end-exam-cta" class="hidden p-3.5 rounded-2xl border space-y-2"
             style="background: color-mix(in srgb, var(--primary) 8%, var(--card)); border-color: color-mix(in srgb, var(--primary) 38%, var(--border));">
-            <div class="text-sm font-bold">Ready to test your Lecture ${LEC_NUM} understanding?</div>
-            <p class="text-xs text-[var(--muted-foreground)]">Take the conceptual End-of-Lecture Exam right here (focuses strictly on core concepts, principles, and reasoning).</p>
+            <div class="text-sm font-bold">Ready for the End-of-Lecture Exam?</div>
+            <p class="text-xs text-[var(--muted-foreground)]">${END_EXAM_SETS[0].questions.length} challenging conceptual questions covering Lecture ${LEC_NUM}.</p>
             <button onclick="openEndExam()"
-              class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold hover:opacity-90 cursor-pointer">
-              Start End-of-Lecture Exam →
+              class="w-full py-2 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold hover:opacity-90 cursor-pointer">
+              Start End Exam →
             </button>
           </div>
         </aside>
@@ -188,7 +205,7 @@
 
       <!-- INTEGRATED END-OF-LECTURE EXAM VIEW -->
       <section id="end-exam-view" class="hidden max-w-4xl mx-auto space-y-4">
-        <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-3">
+        <div class="p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-3">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="space-y-1">
               <div class="flex items-center gap-2 flex-wrap">
@@ -215,7 +232,7 @@
           <div id="ee-part-tabs" class="flex items-center gap-1.5 flex-wrap pt-2 border-t border-[var(--border)]"></div>
         </div>
 
-        <div id="ee-score-banner" class="hidden p-4 rounded-xl border flex flex-wrap items-center justify-between gap-3"
+        <div id="ee-score-banner" class="hidden p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3"
           style="background: color-mix(in srgb, var(--primary) 8%, var(--card)); border-color: color-mix(in srgb, var(--primary) 35%, var(--border));">
           <div class="space-y-0.5">
             <div class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Exam Score</div>
@@ -236,7 +253,7 @@
 
         <div id="ee-questions" class="space-y-3.5"></div>
 
-        <div id="ee-submit-bar" class="hidden p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
+        <div id="ee-submit-bar" class="hidden p-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
           <span id="ee-submit-hint" class="text-xs text-[var(--muted-foreground)]"></span>
           <button onclick="submitEndExam()"
             class="px-5 py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold hover:opacity-90 cursor-pointer">
@@ -245,9 +262,52 @@
         </div>
       </section>
     </main>
+    </div>
+
+    <!-- POP-UP QUIZ DIALOG MODAL -->
+    <div id="quiz-modal-overlay" onclick="closeQuizModal()" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+      <div onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="qm-question"
+        class="w-full max-w-xl rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-2xl overflow-hidden slide-img-fade">
+        <!-- Modal Header -->
+        <div class="px-5 py-3.5 border-b border-[var(--border)] flex items-center justify-between gap-2 bg-[var(--background)]">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full"
+              style="background: color-mix(in srgb, var(--primary) 15%, transparent); color: var(--primary);">? Quick Check</span>
+            <span id="qm-meta" class="text-xs font-mono text-[var(--muted-foreground)] truncate"></span>
+          </div>
+          <button onclick="closeQuizModal()" aria-label="Close quiz"
+            class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-bold cursor-pointer hover:border-[var(--primary)]">
+            ✕
+          </button>
+        </div>
+
+        <!-- Modal Body -->
+        <div class="p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span id="qm-slide-title" class="text-[var(--muted-foreground)] truncate"></span>
+            <span id="qm-status-badge" class="shrink-0 font-semibold"></span>
+          </div>
+          <p id="qm-question" class="text-sm sm:text-base font-semibold leading-relaxed"></p>
+          <div id="qm-options" class="space-y-2.5"></div>
+          <div id="qm-feedback" class="hidden p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed"></div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="px-5 py-3 border-t border-[var(--border)] bg-[var(--background)] flex items-center justify-between gap-2">
+          <button id="qm-goto-slide" onclick="jumpToQuizSlide()"
+            class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-semibold hover:border-[var(--primary)] cursor-pointer">
+            View Slide
+          </button>
+          <button onclick="closeQuizModal()"
+            class="ml-auto px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 cursor-pointer">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
 
     <!-- Slide Index Drawer -->
-    <div id="drawer-overlay" onclick="toggleDrawer(false)" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm">
+    <div id="drawer-overlay" onclick="toggleDrawer(false)" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-sm">
       <div onclick="event.stopPropagation()"
         class="fixed inset-y-0 left-0 w-full max-w-md bg-[var(--background)] border-r border-[var(--border)] shadow-2xl flex flex-col">
         <div class="p-3.5 border-b border-[var(--border)] flex items-center justify-between gap-2">
@@ -263,9 +323,9 @@
     </div>
 
     <!-- Zoom Lightbox -->
-    <div id="zoom-overlay" onclick="closeZoom()" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-3 sm:p-6 cursor-zoom-out">
-      <div onclick="event.stopPropagation()" class="relative max-w-6xl w-full">
-        <img id="zoom-img" src="" alt="Zoomed slide" class="w-full h-auto rounded-lg shadow-2xl border border-white/15" />
+    <div id="zoom-overlay" onclick="closeZoom()" class="hidden fixed inset-0 z-50 bg-black/88 flex items-center justify-center p-2 sm:p-6 cursor-zoom-out">
+      <div onclick="event.stopPropagation()" class="relative max-w-7xl w-full">
+        <img id="zoom-img" src="" alt="Zoomed slide" class="w-full max-h-[90vh] object-contain rounded-lg shadow-2xl border border-white/15" />
         <button onclick="closeZoom()"
           class="absolute top-2.5 right-2.5 px-3 py-1.5 rounded-lg bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] text-xs font-bold cursor-pointer">
           Close (Esc) ✕
@@ -274,14 +334,19 @@
     </div>
   `;
 
+  const QUIZ_SLIDES = SLIDES.filter(s => s.quiz !== null);
+
   let state = {
-    view: 'slides',
+    view: 'slides', // 'slides' | 'endexam'
     currentSlide: 1,
-    filter: 'all',
     studied: {},
     quizAnswers: {},
     endExamBest: null
   };
+
+  let modalQuizSlide = null;
+  let lastNavDir = 0;
+  let justSwiped = false;
 
   let ee = {
     setIdx: 0,
@@ -334,23 +399,15 @@
 
   initEndExamSet(0, false);
 
-  function getFilteredSlides() {
-    if (state.filter === 'quiz') return SLIDES.filter(s => s.quiz !== null);
-    return SLIDES;
-  }
-
-  window.setFilter = function (f) {
+  window.setModeSlides = function () {
     state.view = 'slides';
-    state.filter = f;
-    const list = getFilteredSlides();
-    if (!list.some(s => s.slide === state.currentSlide) && list.length > 0) {
-      state.currentSlide = list[0].slide;
-    }
+    closeQuizModal();
     renderAll();
   };
 
   window.openEndExam = function () {
     state.view = 'endexam';
+    closeQuizModal();
     toggleDrawer(false);
     renderAll();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -361,18 +418,14 @@
     renderAll();
   };
 
-  let lastNavDir = 0;
-  let justSwiped = false;
-
   window.handleSlideTap = function () {
     if (justSwiped) return;
     openZoom();
   };
 
   window.navigate = function (delta) {
-    const list = getFilteredSlides();
-    const idx = list.findIndex(s => s.slide === state.currentSlide);
-    if (delta > 0 && idx === list.length - 1 && state.filter === 'all') {
+    const idx = SLIDES.findIndex(s => s.slide === state.currentSlide);
+    if (delta > 0 && idx === SLIDES.length - 1) {
       state.studied[state.currentSlide] = true;
       saveState();
       closeZoom();
@@ -380,10 +433,10 @@
       return;
     }
     const nextIdx = idx + delta;
-    if (nextIdx >= 0 && nextIdx < list.length) {
+    if (nextIdx >= 0 && nextIdx < SLIDES.length) {
       if (delta > 0) state.studied[state.currentSlide] = true;
       lastNavDir = delta;
-      state.currentSlide = list[nextIdx].slide;
+      state.currentSlide = SLIDES[nextIdx].slide;
       saveState();
       renderAll();
       const zoomOverlay = document.getElementById('zoom-overlay');
@@ -395,8 +448,6 @@
 
   window.jumpToSlide = function (num) {
     state.view = 'slides';
-    const list = getFilteredSlides();
-    if (!list.some(s => s.slide === num)) state.filter = 'all';
     state.currentSlide = num;
     saveState();
     renderAll();
@@ -413,13 +464,109 @@
     renderSelectAndNav();
   };
 
-  window.answerQuiz = function (slideNum, optionIdx) {
+  // ---- POP-UP QUIZ MODAL ----
+  window.openCurrentSlideQuiz = function () {
+    openQuizModal(state.currentSlide);
+  };
+
+  window.openQuizModal = function (slideNum) {
+    const slide = SLIDES.find(s => s.slide === slideNum && s.quiz);
+    if (!slide) return;
+    modalQuizSlide = slide.slide;
+    document.getElementById('quiz-modal-overlay').classList.remove('hidden');
+    renderQuizModal();
+    updateHeaderTabs();
+  };
+
+  window.openQuizModalFromHeader = function () {
+    if (QUIZ_SLIDES.length === 0) return;
+    const current = SLIDES.find(s => s.slide === state.currentSlide);
+    if (state.view === 'slides' && current && current.quiz) {
+      openQuizModal(current.slide);
+      return;
+    }
+    const firstUnanswered = QUIZ_SLIDES.find(s => state.quizAnswers[s.slide] === undefined);
+    openQuizModal((firstUnanswered || QUIZ_SLIDES[0]).slide);
+  };
+
+  window.closeQuizModal = function () {
+    modalQuizSlide = null;
+    const el = document.getElementById('quiz-modal-overlay');
+    if (el) el.classList.add('hidden');
+    updateHeaderTabs();
+  };
+
+  window.jumpToQuizSlide = function () {
+    if (modalQuizSlide === null) return;
+    const target = modalQuizSlide;
+    closeQuizModal();
+    jumpToSlide(target);
+  };
+
+  window.answerQuizModal = function (slideNum, optionIdx) {
     state.quizAnswers[slideNum] = optionIdx;
     saveState();
-    renderQuiz(SLIDES.find(s => s.slide === slideNum));
+    renderQuizModal();
+    renderQuizTriggers();
     renderQuizScoreSummary();
   };
 
+  function renderQuizModal() {
+    if (modalQuizSlide === null) return;
+    const slide = SLIDES.find(s => s.slide === modalQuizSlide);
+    if (!slide || !slide.quiz) return;
+    const qPos = QUIZ_SLIDES.findIndex(s => s.slide === slide.slide);
+
+    document.getElementById('qm-meta').textContent = `Quiz ${qPos + 1} / ${QUIZ_SLIDES.length} · Slide ${slide.slide}`;
+    document.getElementById('qm-slide-title').textContent = `${slide.section} — ${slide.title}`;
+    document.getElementById('qm-question').textContent = slide.quiz.q;
+
+    const chosen = state.quizAnswers[slide.slide];
+    const answered = chosen !== undefined;
+    const badge = document.getElementById('qm-status-badge');
+    badge.textContent = answered
+      ? (chosen === slide.quiz.answer ? '✓ Correct' : '✕ Review')
+      : 'Choose an answer';
+    badge.style.color = answered
+      ? (chosen === slide.quiz.answer ? 'var(--success)' : 'var(--error)')
+      : 'var(--muted-foreground)';
+
+    document.getElementById('qm-options').innerHTML = slide.quiz.options.map((opt, idx) => {
+      let style = 'border-color: var(--border); background: var(--background);';
+      let icon = `<span class="font-mono text-xs text-[var(--muted-foreground)]">${String.fromCharCode(65 + idx)}</span>`;
+      if (answered) {
+        if (idx === slide.quiz.answer) {
+          style = 'border-color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent);';
+          icon = '<span style="color: var(--success); font-weight: 700;">✓</span>';
+        } else if (idx === chosen) {
+          style = 'border-color: var(--error); background: color-mix(in srgb, var(--error) 14%, transparent);';
+          icon = '<span style="color: var(--error); font-weight: 700;">✕</span>';
+        }
+      }
+      return `
+        <button onclick="answerQuizModal(${slide.slide}, ${idx})" style="${style}"
+          class="w-full text-left p-3 rounded-xl border text-xs sm:text-sm flex items-start gap-2.5 cursor-pointer transition-all hover:opacity-90">
+          <span class="shrink-0 mt-0.5 w-4 text-center">${icon}</span>
+          <span class="leading-relaxed">${opt}</span>
+        </button>`;
+    }).join('');
+
+    const fb = document.getElementById('qm-feedback');
+    if (answered) {
+      fb.classList.remove('hidden');
+      const ok = chosen === slide.quiz.answer;
+      fb.style.background = ok
+        ? 'color-mix(in srgb, var(--success) 12%, transparent)'
+        : 'color-mix(in srgb, var(--error) 12%, transparent)';
+      fb.innerHTML = `<strong style="color:${ok ? 'var(--success)' : 'var(--error)'}">${ok ? 'Spot on!' : 'Why:'}</strong> ${slide.quiz.explain}`;
+    } else {
+      fb.classList.add('hidden');
+    }
+
+    document.getElementById('qm-goto-slide').classList.toggle('hidden', state.view === 'slides' && state.currentSlide === slide.slide);
+  }
+
+  // ---- END EXAM ----
   window.selectEndExamSet = function (idx) { initEndExamSet(idx, false); renderEndExam(); };
   window.setEndExamMode = function (m) { ee.mode = m; ee.answers = {}; ee.submitted = false; ee.missedOnly = false; renderEndExam(); };
   window.resetEndExam = function (shuffle) { initEndExamSet(ee.setIdx, shuffle); renderEndExam(); };
@@ -452,16 +599,16 @@
     }
   }
 
-  function updateFilterButtons() {
-    const quizCount = SLIDES.filter(s => s.quiz).length;
-    const endCount = END_EXAM_SETS[0].questions.length;
+  function updateHeaderTabs() {
+    const quizOpen = modalQuizSlide !== null;
     const labels = {
-      all: `All (${SLIDES.length})`,
-      quiz: `? Quizzes (${quizCount})`,
-      endexam: `End Exam (${endCount})`
+      all: `Slides (${SLIDES.length})`,
+      quiz: `? Quizzes (${QUIZ_SLIDES.length})`,
+      endexam: `End Exam (${END_EXAM_SETS[0].questions.length})`
     };
+    const activeKey = quizOpen ? 'quiz' : (state.view === 'endexam' ? 'endexam' : 'all');
     ['all', 'quiz', 'endexam'].forEach(key => {
-      const active = (key === 'endexam' && state.view === 'endexam') || (state.view === 'slides' && state.filter === key);
+      const active = key === activeKey;
       const dBtn = document.getElementById('f-' + key);
       const mBtn = document.getElementById('fm-' + key);
       if (dBtn) {
@@ -503,65 +650,59 @@
       btn.style.borderColor = 'var(--success)';
       btn.style.color = 'var(--success)';
     } else {
-      btn.innerHTML = '<span>○</span><span>Mark Done</span>';
+      btn.innerHTML = '<span>○</span><span>Done</span>';
       btn.style.background = 'transparent';
       btn.style.borderColor = 'var(--border)';
       btn.style.color = 'var(--muted-foreground)';
     }
   }
 
-  function renderQuiz(slide) {
-    const card = document.getElementById('quiz-card');
-    if (!slide.quiz) { card.classList.add('hidden'); return; }
-    card.classList.remove('hidden');
-    document.getElementById('quiz-q').textContent = slide.quiz.q;
+  function renderQuizTriggers() {
+    const slide = SLIDES.find(s => s.slide === state.currentSlide);
+    const dockBtn = document.getElementById('btn-slide-quiz');
+    const railCard = document.getElementById('quiz-callout-card');
+    const railStatus = document.getElementById('quiz-callout-status');
+
+    if (!slide || !slide.quiz) {
+      dockBtn.classList.add('hidden');
+      railCard.classList.add('hidden');
+      return;
+    }
+
     const chosen = state.quizAnswers[slide.slide];
     const answered = chosen !== undefined;
-    const statusBadge = document.getElementById('quiz-status-badge');
-    statusBadge.textContent = answered
-      ? (chosen === slide.quiz.answer ? 'Correct ✓' : 'Try again')
-      : 'Pick an answer';
-    statusBadge.style.color = answered
-      ? (chosen === slide.quiz.answer ? 'var(--success)' : 'var(--error)')
-      : 'var(--muted-foreground)';
+    const ok = answered && chosen === slide.quiz.answer;
 
-    document.getElementById('quiz-options').innerHTML = slide.quiz.options.map((opt, idx) => {
-      let style = 'border-color: var(--border); background: var(--background);';
-      let icon = `<span class="font-mono text-xs text-[var(--muted-foreground)]">${idx + 1}</span>`;
-      if (answered) {
-        if (idx === slide.quiz.answer) {
-          style = 'border-color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent);';
-          icon = '<span style="color: var(--success); font-weight: 700;">✓</span>';
-        } else if (idx === chosen) {
-          style = 'border-color: var(--error); background: color-mix(in srgb, var(--error) 14%, transparent);';
-          icon = '<span style="color: var(--error); font-weight: 700;">✕</span>';
-        }
-      }
-      return `
-        <button onclick="answerQuiz(${slide.slide}, ${idx})" style="${style}"
-          class="w-full text-left p-2.5 rounded-lg border text-xs sm:text-sm flex items-start gap-2.5 cursor-pointer transition-all hover:opacity-90">
-          <span class="shrink-0 mt-0.5">${icon}</span>
-          <span class="leading-relaxed">${opt}</span>
-        </button>`;
-    }).join('');
+    dockBtn.classList.remove('hidden');
+    railCard.classList.remove('hidden');
 
-    const fb = document.getElementById('quiz-feedback');
-    if (answered) {
-      fb.classList.remove('hidden');
-      const ok = chosen === slide.quiz.answer;
-      fb.style.background = ok
-        ? 'color-mix(in srgb, var(--success) 12%, transparent)'
-        : 'color-mix(in srgb, var(--error) 12%, transparent)';
-      fb.innerHTML = `<strong style="color:${ok ? 'var(--success)' : 'var(--error)'}">${ok ? 'Spot on!' : 'Why:'}</strong> ${slide.quiz.explain}`;
+    if (ok) {
+      dockBtn.innerHTML = '<span>✓</span><span>Quiz Solved</span>';
+      dockBtn.style.background = 'color-mix(in srgb, var(--success) 15%, transparent)';
+      dockBtn.style.borderColor = 'var(--success)';
+      dockBtn.style.color = 'var(--success)';
+      railStatus.textContent = '✓ Solved';
+      railStatus.style.color = 'var(--success)';
+    } else if (answered) {
+      dockBtn.innerHTML = '<span>?</span><span>Retry Quiz</span>';
+      dockBtn.style.background = 'color-mix(in srgb, var(--error) 14%, transparent)';
+      dockBtn.style.borderColor = 'var(--error)';
+      dockBtn.style.color = 'var(--error)';
+      railStatus.textContent = 'Review';
+      railStatus.style.color = 'var(--error)';
     } else {
-      fb.classList.add('hidden');
+      dockBtn.innerHTML = '<span>?</span><span>Quick Check</span>';
+      dockBtn.style.background = 'color-mix(in srgb, var(--primary) 14%, transparent)';
+      dockBtn.style.borderColor = 'var(--primary)';
+      dockBtn.style.color = 'var(--primary)';
+      railStatus.textContent = 'Unanswered';
+      railStatus.style.color = 'var(--muted-foreground)';
     }
   }
 
   function renderQuizScoreSummary() {
-    const quizSlides = SLIDES.filter(s => s.quiz);
     let correct = 0, attempted = 0;
-    quizSlides.forEach(s => {
+    QUIZ_SLIDES.forEach(s => {
       if (state.quizAnswers[s.slide] !== undefined) {
         attempted++;
         if (state.quizAnswers[s.slide] === s.quiz.answer) correct++;
@@ -570,8 +711,8 @@
     const el = document.getElementById('quiz-score-summary');
     if (el) {
       el.textContent = attempted > 0
-        ? `Inline quiz score: ${correct} / ${quizSlides.length}`
-        : `${quizSlides.length} inline checks + ${END_EXAM_SETS[0].questions.length}-Q end exam`;
+        ? `Quick Checks: ${correct}/${QUIZ_SLIDES.length} correct`
+        : `${QUIZ_SLIDES.length} pop-up quizzes · ${END_EXAM_SETS[0].questions.length}-Q end exam`;
     }
   }
 
@@ -583,29 +724,27 @@
       document.getElementById('top-progress').style.width = '100%';
       return;
     }
-    const list = getFilteredSlides();
-    const idx = Math.max(0, list.findIndex(s => s.slide === state.currentSlide));
-    const pct = Math.round(((idx + 1) / Math.max(1, list.length)) * 100);
+    const idx = Math.max(0, SLIDES.findIndex(s => s.slide === state.currentSlide));
+    const pct = Math.round(((idx + 1) / Math.max(1, SLIDES.length)) * 100);
     document.getElementById('top-progress').style.width = pct + '%';
   }
 
   function renderSelectAndNav() {
-    const list = getFilteredSlides();
-    const idx = list.findIndex(s => s.slide === state.currentSlide);
-    const onLastAll = state.filter === 'all' && idx === list.length - 1;
+    const idx = SLIDES.findIndex(s => s.slide === state.currentSlide);
+    const onLast = idx === SLIDES.length - 1;
     document.getElementById('btn-prev').disabled = idx <= 0;
-    document.getElementById('btn-next').disabled = !onLastAll && idx >= list.length - 1;
-    document.getElementById('btn-next-label').textContent = onLastAll ? 'End Exam' : 'Next';
+    document.getElementById('edge-prev').disabled = idx <= 0;
+    document.getElementById('btn-next').disabled = false;
+    document.getElementById('edge-next').disabled = false;
+    document.getElementById('btn-next-label').textContent = onLast ? 'End Exam' : 'Next';
     document.getElementById('header-counter').textContent =
-      state.view === 'endexam'
-        ? 'End Exam'
-        : (state.filter === 'all' ? `${state.currentSlide} / ${SLIDES.length}` : `${idx + 1} / ${list.length} (Slide ${state.currentSlide})`);
+      state.view === 'endexam' ? 'End Exam' : `${state.currentSlide} / ${SLIDES.length}`;
 
     const sel = document.getElementById('slide-select');
-    sel.innerHTML = list.map(s => {
-      const star = s.examTip ? ' ★' : '';
+    sel.innerHTML = SLIDES.map(s => {
+      const qMark = s.quiz ? ' ?' : '';
       const chk = state.studied[s.slide] ? ' ✓' : '';
-      return `<option value="${s.slide}" ${s.slide === state.currentSlide ? 'selected' : ''}>Slide ${s.slide}: ${s.title}${star}${chk}</option>`;
+      return `<option value="${s.slide}" ${s.slide === state.currentSlide ? 'selected' : ''}>Slide ${s.slide}: ${s.title}${qMark}${chk}</option>`;
     }).join('');
   }
 
@@ -619,35 +758,26 @@
     document.getElementById('panel-summary').innerHTML = slide.summary;
 
     document.getElementById('panel-points').innerHTML = slide.points.map(p => `
-      <li class="flex items-start gap-2">
+      <li class="flex items-start gap-2.5">
         <span class="shrink-0 mt-2 w-1.5 h-1.5 rounded-full bg-[var(--primary)]"></span>
         <span>${p}</span>
       </li>`).join('');
 
+    const hasExamTip = Boolean(slide.examTip && slide.examTip.trim());
+    const hasQuiz = Boolean(slide.quiz);
+    const isLast = slide.slide === SLIDES.length;
+
     const examCard = document.getElementById('exam-card');
-    if (slide.examTip) {
+    if (hasExamTip) {
       examCard.classList.remove('hidden');
       document.getElementById('exam-text').textContent = slide.examTip;
     } else {
       examCard.classList.add('hidden');
     }
 
-    const vocabCard = document.getElementById('vocab-card');
-    if (slide.vocab && slide.vocab.length > 0) {
-      vocabCard.classList.remove('hidden');
-      document.getElementById('vocab-list').innerHTML = slide.vocab.map(v => `
-        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">
-          <span class="font-semibold text-[var(--primary)]">${v.en}</span>
-          <span class="text-[var(--muted-foreground)]">—</span>
-          <span class="text-[var(--foreground)]" dir="rtl">${v.ar}</span>
-        </div>`).join('');
-    } else {
-      vocabCard.classList.add('hidden');
-    }
-
-    document.getElementById('end-exam-cta').classList.toggle('hidden', slide.slide !== SLIDES.length);
+    document.getElementById('end-exam-cta').classList.toggle('hidden', !isLast);
+    renderQuizTriggers();
     renderStudiedButton();
-    renderQuiz(slide);
   }
 
   function renderEndExam() {
@@ -734,21 +864,21 @@
         }
         return `
           <button onclick="pickEndExamAnswer(${q._idx}, ${oi})" style="${style}"
-            class="w-full text-left p-3 rounded-lg border text-xs sm:text-sm flex items-start gap-2.5 cursor-pointer transition-all hover:opacity-90">
+            class="w-full text-left p-3 rounded-xl border text-xs sm:text-sm flex items-start gap-2.5 cursor-pointer transition-all hover:opacity-90">
             <span class="shrink-0 mt-0.5 w-4 text-center">${marker}</span>
             <span class="leading-relaxed">${opt}</span>
           </button>`;
       }).join('');
 
       const explainHtml = reveal ? `
-        <div class="p-3 rounded-lg text-xs leading-relaxed"
+        <div class="p-3 rounded-xl text-xs leading-relaxed"
           style="background: ${ok ? 'color-mix(in srgb, var(--success) 12%, transparent)' : 'color-mix(in srgb, var(--error) 12%, transparent)'};">
           <strong style="color: ${ok ? 'var(--success)' : 'var(--error)'};">${ok ? 'Correct!' : (hasChosen ? 'Why:' : 'Unanswered — Explanation:')}</strong>
           <span> ${q.explain}</span>
         </div>` : '';
 
       return `
-        <article class="p-4 sm:p-5 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-3">
+        <article class="p-4 sm:p-5 rounded-2xl bg-[var(--card)] border border-[var(--border)] space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--foreground)]">Q${q._idx + 1}</span>
@@ -789,7 +919,7 @@
                     <span class="text-xs font-mono text-[var(--muted-foreground)] shrink-0">#${s.slide}</span>
                   </div>
                   <div class="flex items-center gap-2 mt-0.5 text-xs text-[var(--muted-foreground)]">
-                    ${s.examTip ? '<span style="color: var(--warning);">★ Exam</span>' : ''}
+                    ${s.examTip ? '<span style="color: var(--warning);">★ Focus</span>' : ''}
                     ${s.quiz ? '<span style="color: var(--primary);">? Quiz</span>' : ''}
                     ${done ? '<span style="color: var(--success);">✓ Done</span>' : ''}
                   </div>
@@ -831,9 +961,23 @@
   };
 
   function renderAll() {
-    document.getElementById('slides-view').classList.toggle('hidden', state.view !== 'slides');
-    document.getElementById('end-exam-view').classList.toggle('hidden', state.view !== 'endexam');
-    updateFilterButtons();
+    const isSlides = state.view === 'slides';
+    document.getElementById('slides-view').classList.toggle('hidden', !isSlides);
+    document.getElementById('end-exam-view').classList.toggle('hidden', isSlides);
+
+    // Lock page to exact viewport height on desktop when viewing slides (zero page scroll!)
+    const shell = document.getElementById('page-shell');
+    const mainWrap = document.getElementById('main-wrap');
+    if (shell && mainWrap) {
+      shell.className = isSlides
+        ? 'min-h-screen lg:h-dvh lg:overflow-hidden flex flex-col'
+        : 'min-h-screen flex flex-col';
+      mainWrap.className = isSlides
+        ? 'w-full max-w-[1720px] mx-auto px-2.5 sm:px-4 py-3 flex-1 min-h-0 flex flex-col'
+        : 'w-full max-w-[1720px] mx-auto px-2.5 sm:px-4 py-4 pb-12 flex-1';
+    }
+
+    updateHeaderTabs();
     renderSelectAndNav();
     renderProgress();
     if (state.view === 'slides') {
@@ -847,13 +991,18 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
-    if (e.key === 'Escape') { closeZoom(); toggleDrawer(false); return; }
+    if (e.key === 'Escape') { closeQuizModal(); closeZoom(); toggleDrawer(false); return; }
+    if (modalQuizSlide !== null) return;
     if (state.view !== 'slides') return;
     if (e.key === 'ArrowLeft') { e.preventDefault(); navigate(-1); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); navigate(1); }
+    else if (e.key.toLowerCase() === 'q') {
+      const s = SLIDES.find(x => x.slide === state.currentSlide);
+      if (s && s.quiz) openQuizModal(s.slide);
+    }
   });
 
-  // Smooth touch swipe for mobile phones (on both slide stage and zoom modal)
+  // Smooth touch swipe for mobile phones (slide stage + zoom lightbox)
   function attachSwipe(containerId, targetImgId) {
     const el = document.getElementById(containerId);
     const img = document.getElementById(targetImgId);
