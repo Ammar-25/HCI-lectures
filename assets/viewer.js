@@ -651,7 +651,9 @@
         : 'px-2.5 py-1 rounded-md font-medium cursor-pointer text-[var(--secondary-foreground)] hover:opacity-80';
     });
 
-    document.getElementById('ee-part-tabs').innerHTML = END_EXAM_SETS.map((s, i) => {
+    const partTabs = document.getElementById('ee-part-tabs');
+    partTabs.classList.toggle('hidden', END_EXAM_SETS.length <= 1);
+    partTabs.innerHTML = END_EXAM_SETS.map((s, i) => {
       const on = i === ee.setIdx;
       return `
         <button onclick="selectEndExamSet(${i})"
