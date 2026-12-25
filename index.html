@@ -4,46 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>HCI — Interactive Lecture Slides</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
-  <style>
-    :root {
-      --background: #f5f7fb;
-      --card: #ffffff;
-      --foreground: #141922;
-      --muted-foreground: #586174;
-      --border: #d6dce6;
-      --primary: #b91c1c;
-      --primary-foreground: #ffffff;
-      --secondary: #e8edf5;
-      --success: #15803d;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root:not([data-theme="light"]) {
-        --background: #0e1117;
-        --card: #161b22;
-        --foreground: #e6edf3;
-        --muted-foreground: #9aa4b8;
-        --border: #2a3241;
-        --primary: #f87171;
-        --primary-foreground: #180909;
-        --secondary: #212836;
-        --success: #4ade80;
-      }
-    }
-    :root[data-theme="dark"] {
-      --background: #0e1117;
-      --card: #161b22;
-      --foreground: #e6edf3;
-      --muted-foreground: #9aa4b8;
-      --border: #2a3241;
-      --primary: #f87171;
-      --primary-foreground: #180909;
-      --secondary: #212836;
-      --success: #4ade80;
-    }
-  </style>
+  <link rel="stylesheet" href="assets/theme.css" />
   <script>
     try {
       const t = localStorage.getItem('hci_viewer_theme');
@@ -57,7 +20,7 @@
       <div class="space-y-1">
         <span class="inline-block text-xs font-mono px-2.5 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--primary)] font-semibold">FCIS · Ain Shams University</span>
         <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">HCI — Interactive Slide Viewers</h1>
-        <p class="text-sm text-[var(--muted-foreground)]">Original slides with clickable pins, English explanations, light Arabic vocabulary glosses, exam tips, and quick quizzes.</p>
+        <p class="text-sm text-[var(--muted-foreground)]">Original slides with English explanations, light Arabic vocabulary glosses, inline quick checks, and conceptual end-of-lecture exams.</p>
       </div>
       <button onclick="toggleTheme()" title="Toggle Light/Dark theme"
         class="shrink-0 px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-sm cursor-pointer hover:border-[var(--primary)]">
@@ -68,71 +31,27 @@
     <main id="lectures-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></main>
   </div>
 
+  <script src="data/lectures.js"></script>
   <script>
-    const LECTURES = [
-      {
-        num: 1,
-        title: 'Introduction to HCI & Usability',
-        slides: 34,
-        href: 'lecture1.html',
-        storageKey: 'hci_lec1_study_v1',
-        ready: true,
-        desc: 'HCI definition, UI design (I/O), screen history (70s–90s+), UI Hall of Shame, usability dimensions & tradeoffs.'
-      },
-      {
-        num: 2,
-        title: 'Learnability, Models & Principles',
-        slides: 58,
-        href: 'lecture2.html',
-        storageKey: 'hci_lec2_study_v1',
-        ready: true,
-        desc: 'Recognition vs. recall, interaction styles (CL/MF/DM), 3 UI models, metaphors, consistency, affordances, feedback & info scent.'
-      },
-      {
-        num: 3,
-        title: 'Lecture 3',
-        slides: null,
-        href: 'lecture3.html',
-        storageKey: 'hci_lec3_study_v1',
-        ready: false,
-        desc: 'Not generated yet.'
-      },
-      {
-        num: 4,
-        title: 'Lecture 4',
-        slides: null,
-        href: 'lecture4.html',
-        storageKey: 'hci_lec4_study_v1',
-        ready: false,
-        desc: 'Not generated yet.'
-      },
-      {
-        num: 5,
-        title: 'Lecture 5',
-        slides: null,
-        href: 'lecture5.html',
-        storageKey: 'hci_lec5_study_v1',
-        ready: false,
-        desc: 'Not generated yet.'
-      }
-    ];
-
-    function getDoneCount(key) {
+    function getProgress(key) {
       try {
         const d = JSON.parse(localStorage.getItem(key) || '{}');
-        return d.studied ? Object.keys(d.studied).length : 0;
-      } catch (_) { return 0; }
+        const done = d.studied ? Object.keys(d.studied).length : 0;
+        const best = d.endExamBest || null;
+        return { done, best };
+      } catch (_) { return { done: 0, best: null }; }
     }
 
-    document.getElementById('lectures-grid').innerHTML = LECTURES.map(l => {
+    document.getElementById('lectures-grid').innerHTML = (window.HCI_LECTURES || []).map(l => {
       if (l.ready) {
-        const done = getDoneCount(l.storageKey);
+        const { done, best } = getProgress(l.storageKey);
         const pct = l.slides ? Math.round((done / l.slides) * 100) : 0;
+        const bestBadge = best ? `Exam: ${Math.round((best.score / best.total) * 100)}%` : `${l.endExamQs}-Q End Exam`;
         return `
           <a href="${l.href}" class="block p-5 rounded-xl bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] transition-all space-y-3 no-underline text-inherit">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)]">Lecture ${l.num}</span>
-              <span class="text-xs font-mono text-[var(--muted-foreground)]">${l.slides} slides</span>
+              <span class="text-xs font-mono text-[var(--muted-foreground)]">${l.slides} slides · ${l.inlineQuizzes} Qs</span>
             </div>
             <div class="space-y-1">
               <h2 class="text-base font-bold">${l.title}</h2>
@@ -141,7 +60,7 @@
             <div class="space-y-1.5 pt-1">
               <div class="flex items-center justify-between text-xs">
                 <span style="color: var(--success);">✓ ${done}/${l.slides} studied</span>
-                <span class="font-semibold text-[var(--primary)]">Open →</span>
+                <span class="font-mono text-[var(--muted-foreground)]">${bestBadge}</span>
               </div>
               <div class="h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden">
                 <div class="h-full bg-[var(--primary)] rounded-full" style="width: ${pct}%;"></div>
