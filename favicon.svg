@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ef4444"/>
+      <stop offset="100%" stop-color="#991b1b"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded crimson app badge -->
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#bg)"/>
+  <!-- Subtle interaction ripple rings -->
+  <circle cx="22" cy="20" r="10" fill="none" stroke="#ffffff" stroke-opacity="0.32" stroke-width="3"/>
+  <circle cx="22" cy="20" r="4" fill="#ffffff" fill-opacity="0.9"/>
+  <!-- Crisp cursor pointer -->
+  <path d="M23 21 L23 50 L31.5 41.5 L38 53 L43.5 50 L37 38.5 L48.5 38.5 Z"
+        fill="#ffffff" stroke="#7f1d1d" stroke-width="2" stroke-linejoin="round"/>
+</svg>

@@ -12,7 +12,8 @@ Interactive slide-by-slide study viewers for **Human Computer Interaction (HCI)*
 
 ## Available Lectures
 - **Lecture 1** — Introduction to HCI & Usability (`lecture1.html`)
-- Lectures 2–5 — Coming soon
+- **Lecture 2** — Learnability, Interaction Styles, Models & Principles (`lecture2.html`)
+- Lectures 3–5 — Coming soon
 
 ## Run Locally
 Open `index.html` directly in your browser, or run a local server if you prefer:

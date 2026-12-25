@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>HCI Lecture 1 — Interactive Slide Viewer</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     :root {
@@ -365,6 +366,7 @@
       const idx = list.findIndex(s => s.slide === state.currentSlide);
       const nextIdx = idx + delta;
       if (nextIdx >= 0 && nextIdx < list.length) {
+        if (delta > 0) state.studied[state.currentSlide] = true;
         state.currentSlide = list[nextIdx].slide;
         state.activeHotspotIdx = 0;
         saveState();
