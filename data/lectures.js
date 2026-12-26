@@ -34,21 +34,25 @@ window.HCI_LECTURES = [
   },
   {
     num: 4,
-    title: 'Lecture 4',
-    slides: null,
+    title: 'Safety, Human Error, Control & Undo',
+    slides: 35,
+    inlineQuizzes: 15,
+    endExamQs: 12,
     href: 'lectures/lecture4.html',
     storageKey: 'hci_lec4_study_v1',
-    ready: false,
-    desc: 'Not generated yet.'
+    ready: true,
+    desc: 'Slips, lapses & mistakes, capture/description/mode errors, prevention, user control & CRUD, Undo principles, and polite error messages.'
   },
   {
     num: 5,
-    title: 'Lecture 5',
-    slides: null,
+    title: 'UX & User-Centered Design (UCD)',
+    slides: 44,
+    inlineQuizzes: 16,
+    endExamQs: 12,
     href: 'lectures/lecture5.html',
     storageKey: 'hci_lec5_study_v1',
-    ready: false,
-    desc: 'Not generated yet.'
+    ready: true,
+    desc: 'UX pillars (Usable, Equitable, Enjoyable, Useful), UCD loop, User/Task/Domain/Requirements analysis, personas, observation, interviews & contextual inquiry.'
   },
   {
     num: 6,
